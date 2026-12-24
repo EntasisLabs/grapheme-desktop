@@ -1,0 +1,18 @@
+[workspace]
+resolver = "2"
+members = ["host"]
+
+[workspace.package]
+version = "0.6.0"
+edition = "2024"
+license = "Apache-2.0"
+repository = "https://github.com/EntasisLabs/grapheme-desktop"
+rust-version = "1.95"
+
+[workspace.dependencies]
+# Published crate. 0.6.0 is the newest version on crates.io. It predates the
+# desktop host APIs added on grapheme-ui main after that publish.
+grapheme-ui = { version = "0.6.0" }
+rndr_core = { version = "0.9.1", package = "rndr_core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
