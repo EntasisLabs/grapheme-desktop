@@ -1,7 +1,7 @@
 {
   "$schema": "grapheme.capability/v1",
   "id": "desktop",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "grapheme_version": ">=0.14.0",
   "runtime": {
     "kind": "native",

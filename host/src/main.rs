@@ -18,6 +18,9 @@ use serde::Deserialize;
 
 const CONTEXT_ENV: &str = "GRAPHEME_MOUNT_CONTEXT";
 const DEFAULT_MAIN: &str = "app.gr";
+/// Matches grapheme-ui 0.7.0 `Shell::window_size` when config omits width/height.
+#[cfg(any(test, feature = "desktop"))]
+const DEFAULT_WINDOW_SIZE: (u32, u32) = (1200, 820);
 
 const USAGE: &str = "\
 usage:
@@ -73,12 +76,10 @@ struct Plan {
     mode: Mode,
     file: PathBuf,
     glyph: Option<String>,
-    // Parsed so templates stay valid. grapheme-ui 0.6.0 has no Shell::title
-    // or Shell::window_size, so the published crate ignores these until a
-    // later crate release adds those methods.
-    #[allow(dead_code)]
+    // Read by the window loop, which a headless build leaves out.
+    #[cfg_attr(not(feature = "desktop"), allow(dead_code))]
     title: Option<String>,
-    #[allow(dead_code)]
+    #[cfg_attr(not(feature = "desktop"), allow(dead_code))]
     size: (Option<NonZeroU32>, Option<NonZeroU32>),
 }
 
@@ -195,15 +196,26 @@ fn open(_plan: Plan) -> Result<(), String> {
     )
 }
 
+/// Apply `[capabilities.desktop.config]` title / width / height to the shell
+/// that `run_file_with` and `dev_file_with` open. Missing size fields use the
+/// grapheme-ui 0.7.0 default of 1200×820. A missing title leaves the glyph name.
+#[cfg(any(test, feature = "desktop"))]
+fn window_shell(title: Option<String>, size: (Option<NonZeroU32>, Option<NonZeroU32>)) -> Shell {
+    let width = size.0.map_or(DEFAULT_WINDOW_SIZE.0, NonZeroU32::get);
+    let height = size.1.map_or(DEFAULT_WINDOW_SIZE.1, NonZeroU32::get);
+    let mut shell = Shell::new().window_size(width as f32, height as f32);
+    if let Some(title) = title {
+        shell = shell.title(title);
+    }
+    shell
+}
+
 #[cfg(feature = "desktop")]
 fn open(plan: Plan) -> Result<(), String> {
     use grapheme_ui::desktop::{dev_file_with, run_file_with};
 
     require_display()?;
-    // grapheme-ui 0.6.0 opens the window from the glyph name and a fixed
-    // size. title / width / height from config wait on a crate release that
-    // exports Shell::title and Shell::window_size.
-    let shell = Shell::new();
+    let shell = window_shell(plan.title, plan.size);
     let glyph = plan.glyph.as_deref();
     match plan.mode {
         Mode::Dev => dev_file_with(shell, &plan.file, glyph),
@@ -289,6 +301,40 @@ mod tests {
         assert_eq!(plan.glyph.as_deref(), Some("FromFlag"));
         assert_eq!(plan.title.as_deref(), Some("T"));
         assert_eq!(plan.size, (NonZeroU32::new(400), NonZeroU32::new(300)));
+        let debug = format!("{:?}", window_shell(plan.title, plan.size));
+        assert!(debug.contains(r#"title: Some("T")"#), "{debug}");
+        assert!(
+            debug.contains("window_size: Some((400.0, 300.0))"),
+            "{debug}"
+        );
+    }
+
+    #[test]
+    fn window_shell_defaults_match_grapheme_ui() {
+        let plan = plan(Flags::default(), &template_context("{}")).unwrap();
+        assert_eq!(plan.title, None);
+        assert_eq!(plan.size, (None, None));
+        let debug = format!("{:?}", window_shell(plan.title, plan.size));
+        assert!(debug.contains("title: None"), "{debug}");
+        assert!(
+            debug.contains("window_size: Some((1200.0, 820.0))"),
+            "{debug}"
+        );
+    }
+
+    #[test]
+    fn window_shell_fills_a_missing_size_axis_from_the_default() {
+        let plan = plan(
+            Flags::default(),
+            &template_context(r#"{"width":400,"title":"Notes"}"#),
+        )
+        .unwrap();
+        let debug = format!("{:?}", window_shell(plan.title, plan.size));
+        assert!(debug.contains(r#"title: Some("Notes")"#), "{debug}");
+        assert!(
+            debug.contains("window_size: Some((400.0, 820.0))"),
+            "{debug}"
+        );
     }
 
     #[test]
