@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to attach assets to (e.g. desktop-v0.6.0; leave empty for dry-run)"
+        description: "Release tag to attach assets to (e.g. desktop-v0.7.0; leave empty for dry-run)"
         required: false
         default: ""
 

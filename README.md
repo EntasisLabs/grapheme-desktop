@@ -4,7 +4,7 @@ Standalone home for the Grapheme [`desktop`](https://github.com/EntasisLabs/grap
 
 `desktop` opens a Grapheme UI app in a native [`rndr`](https://github.com/EntasisLabs/rndr) window. It mounts into the `grapheme` CLI through the same `grapheme.capability/v1` manifest as `serve`, so a stock `grapheme` binary needs no `--features ui` rebuild.
 
-This tree is the capability that lived at `capabilities/desktop` on grapheme-ui `main` at `a2f867b64917e2270f96849164a210a8c46bd86d` (the merge of PR #65). The host depends on the published [`grapheme-ui` 0.6.0](https://crates.io/crates/grapheme-ui) crate from crates.io, with the `desktop` feature. That crate is older than current grapheme-ui `main`; see [Crate dependency](#crate-dependency).
+This tree is the capability that lived at `capabilities/desktop` on grapheme-ui `main` at `a2f867b64917e2270f96849164a210a8c46bd86d` (the merge of PR #65). The host depends on the published [`grapheme-ui` 0.7.0](https://crates.io/crates/grapheme-ui) crate from crates.io, with the `desktop` feature.
 
 ## Quickstart
 
@@ -38,7 +38,7 @@ width = 720          # default: 1200
 height = 480         # default: 820
 ```
 
-An unknown key is an error. With grapheme-ui 0.6.0 the host still accepts `title`, `width` and `height`, but that crate has no `Shell::title` or `Shell::window_size`, so the window uses the crate defaults (glyph name, 520×640) until a newer crate is published.
+An unknown key is an error. The host passes `title`, `width` and `height` to `Shell::title` and `Shell::window_size`.
 
 ## Architecture
 
@@ -53,30 +53,21 @@ An unknown key is an error. With grapheme-ui 0.6.0 the host still accepts `title
 
 ## Crate dependency
 
-The host depends on **grapheme-ui 0.6.0** from crates.io (`features = ["desktop"]`). That is the newest published version. It was published on 2026-12-20, before the mounted desktop capability landed on grapheme-ui `main`.
+The host depends on **grapheme-ui 0.7.0** from crates.io (`features = ["desktop"]`). That crate was published on 2026-12-26 and depends on grapheme 0.16.0 and rndr 0.9.1.
 
-What 0.6.0 still provides, and what this host uses:
+What this host uses from 0.7.0:
 
 - `desktop` feature, `run_file_with`, `dev_file_with`
 - `Shell::mount` for `--check`
+- `Shell::title` and `Shell::window_size` for config `title` / `width` / `height`
+- Default window size 1200×820, dark `UiTheme` pin, and full-bleed layout when the mounted root scrolls or paints its own surface
 - rndr 0.9.1 window loop
 
-What current grapheme-ui `main` has that 0.6.0 does not, so a packed install from this repo cannot match PR #65 until the crate is republished:
-
-- `Shell::title` and `Shell::window_size` (config title / width / height)
-- Dark `UiTheme` pin so `rndr_view` labels stay readable on the dark window
-- Default window size 1200×820 instead of 520×640
-- Full-bleed layout when the mounted root scrolls or paints its own surface
-- Grapheme compiler 0.15.0 (0.6.0 depends on grapheme 0.13.1)
-- Later UI work on `main` after 0.6.0, including the multiline `CodeEditor`
-
-The host-side packed-archive fixes from PR #65 are in this repo: committed catalog, templates, Linux Wayland/X11 backend checks in `build.sh`, and a missing-library error instead of a winit panic.
-
-The host carries its own Grapheme compiler, the version grapheme-ui 0.6.0 depends on (0.13.1). Language features added in a later CLI are not available in desktop apps until grapheme-ui moves to that release and this host bumps the crate.
+The host carries its own Grapheme compiler, the version grapheme-ui 0.7.0 depends on (0.16.0). Language features added in a later CLI are not available in desktop apps until grapheme-ui moves to that release and this host bumps the crate.
 
 ## Install
 
-Need [`grapheme` 0.14.0 or later](https://github.com/EntasisLabs/grapheme/releases) on `PATH`. `--check` of the templates works with the compiler inside grapheme-ui 0.6.0.
+Need [`grapheme` 0.14.0 or later](https://github.com/EntasisLabs/grapheme/releases) on `PATH`. `--check` of the templates works with the compiler inside grapheme-ui 0.7.0.
 
 ### From a packed archive (no Rust toolchain)
 
